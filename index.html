@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Token Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .calculator-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .mode-switch {
+            display: flex;
+            background: #f0f0f0;
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            color: #666;
+            z-index: 2;
+            position: relative;
+        }
+
+        .mode-btn.active {
+            color: white;
+        }
+
+        .mode-indicator {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: calc(50% - 4px);
+            height: calc(100% - 8px);
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 8px;
+            transition: transform 0.3s ease;
+            z-index: 1;
+        }
+
+        .mode-indicator.right {
+            transform: translateX(100%);
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .input-container {
+            position: relative;
+        }
+
+        .input-container input {
+            width: 100%;
+            padding: 15px 50px 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .input-container input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .currency-symbol {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #666;
+            font-weight: 600;
+            font-size: 1.1em;
+            pointer-events: none;
+        }
+
+        .result-section {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            margin-top: 30px;
+            color: white;
+        }
+
+        .result-label {
+            font-size: 1.1em;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .result-value {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 5px;
+            word-break: break-all;
+        }
+
+        .result-currency {
+            font-size: 1.2em;
+            opacity: 0.8;
+        }
+
+        .calculation-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 10px;
+            font-size: 0.9em;
+            color: #666;
+            text-align: center;
+        }
+
+        .error {
+            color: #e74c3c;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 480px) {
+            .calculator-container {
+                padding: 25px;
+                margin: 10px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .result-value {
+                font-size: 2em;
+            }
+        }
+
+        .pulse {
+            animation: pulse 0.3s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-container">
+        <div class="header">
+            <h1>🪙 Token Calculator</h1>
+            <p>Calculate token value instantly</p>
+        </div>
+
+        <div class="mode-switch">
+            <div class="mode-indicator" id="modeIndicator"></div>
+            <button class="mode-btn active" id="dollarToTokenBtn">$ → Tokens</button>
+            <button class="mode-btn" id="tokenToDollarBtn">Tokens → $</button>
+        </div>
+
+        <form id="calculatorForm">
+            <div class="form-group">
+                <label for="tokenPrice">Token Price</label>
+                <div class="input-container">
+                    <input type="number" id="tokenPrice" step="0.000001" min="0" placeholder="Enter token price" required>
+                    <span class="currency-symbol">$</span>
+                </div>
+                <div class="error" id="priceError"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="inputAmount" id="inputLabel">Amount to Spend</label>
+                <div class="input-container">
+                    <input type="number" id="inputAmount" step="0.01" min="0" placeholder="Enter amount" required>
+                    <span class="currency-symbol" id="inputSymbol">$</span>
+                </div>
+                <div class="error" id="amountError"></div>
+            </div>
+        </form>
+
+        <div class="result-section" id="resultSection">
+            <div class="result-label" id="resultLabel">You will receive:</div>
+            <div class="result-value" id="resultValue">0</div>
+            <div class="result-currency" id="resultCurrency">Tokens</div>
+        </div>
+
+        <div class="calculation-info" id="calculationInfo">
+            Enter token price and amount to see the calculation
+        </div>
+    </div>
+
+    <script>
+        class TokenCalculator {
+            constructor() {
+                this.mode = 'dollarToToken'; // 'dollarToToken' or 'tokenToDollar'
+                this.initializeElements();
+                this.bindEvents();
+                this.updateUI();
+            }
+
+            initializeElements() {
+                this.dollarToTokenBtn = document.getElementById('dollarToTokenBtn');
+                this.tokenToDollarBtn = document.getElementById('tokenToDollarBtn');
+                this.modeIndicator = document.getElementById('modeIndicator');
+                this.tokenPriceInput = document.getElementById('tokenPrice');
+                this.inputAmountInput = document.getElementById('inputAmount');
+                this.inputLabel = document.getElementById('inputLabel');
+                this.inputSymbol = document.getElementById('inputSymbol');
+                this.resultSection = document.getElementById('resultSection');
+                this.resultLabel = document.getElementById('resultLabel');
+                this.resultValue = document.getElementById('resultValue');
+                this.resultCurrency = document.getElementById('resultCurrency');
+                this.calculationInfo = document.getElementById('calculationInfo');
+                this.priceError = document.getElementById('priceError');
+                this.amountError = document.getElementById('amountError');
+            }
+
+            bindEvents() {
+                this.dollarToTokenBtn.addEventListener('click', () => this.switchMode('dollarToToken'));
+                this.tokenToDollarBtn.addEventListener('click', () => this.switchMode('tokenToDollar'));
+                this.tokenPriceInput.addEventListener('input', () => this.calculate());
+                this.inputAmountInput.addEventListener('input', () => this.calculate());
+            }
+
+            switchMode(newMode) {
+                if (this.mode === newMode) return;
+
+                // Store the current values before switching
+                const currentTokenPrice = parseFloat(this.tokenPriceInput.value);
+                const currentInputAmount = parseFloat(this.inputAmountInput.value);
+
+                // If we have valid values, convert the input amount to the new mode
+                if (!isNaN(currentTokenPrice) && currentTokenPrice > 0 && !isNaN(currentInputAmount) && currentInputAmount > 0) {
+                    let newInputAmount;
+                    
+                    if (this.mode === 'dollarToToken' && newMode === 'tokenToDollar') {
+                        // Converting from $ to Tokens mode to Tokens to $ mode
+                        // Calculate how many tokens the current dollar amount would buy
+                        newInputAmount = currentInputAmount / currentTokenPrice;
+                    } else if (this.mode === 'tokenToDollar' && newMode === 'dollarToToken') {
+                        // Converting from Tokens to $ mode to $ to Tokens mode
+                        // Calculate how much dollars the current token amount is worth
+                        newInputAmount = currentInputAmount * currentTokenPrice;
+                    }
+
+                    this.mode = newMode;
+                    this.updateUI();
+                    
+                    // Set the converted value
+                    if (newInputAmount !== undefined) {
+                        this.inputAmountInput.value = newInputAmount.toString();
+                    }
+                } else {
+                    this.mode = newMode;
+                    this.updateUI();
+                }
+
+                this.calculate();
+
+                // Animate mode switch
+                this.resultSection.classList.add('pulse');
+                setTimeout(() => this.resultSection.classList.remove('pulse'), 300);
+            }
+
+            updateUI() {
+                // Update button states
+                this.dollarToTokenBtn.classList.toggle('active', this.mode === 'dollarToToken');
+                this.tokenToDollarBtn.classList.toggle('active', this.mode === 'tokenToDollar');
+
+                // Update mode indicator position
+                this.modeIndicator.classList.toggle('right', this.mode === 'tokenToDollar');
+
+                // Update input field labels and symbols
+                if (this.mode === 'dollarToToken') {
+                    this.inputLabel.textContent = 'Amount to Spend';
+                    this.inputSymbol.textContent = '$';
+                    this.inputAmountInput.placeholder = 'Enter dollar amount';
+                    this.resultLabel.textContent = 'You will receive:';
+                    this.resultCurrency.textContent = 'Tokens';
+                } else {
+                    this.inputLabel.textContent = 'Number of Tokens';
+                    this.inputSymbol.textContent = 'Tokens';
+                    this.inputAmountInput.placeholder = 'Enter token amount';
+                    this.resultLabel.textContent = 'You will receive:';
+                    this.resultCurrency.textContent = 'USD';
+                }
+
+                this.clearErrors();
+            }
+
+            calculate() {
+                this.clearErrors();
+
+                const tokenPrice = parseFloat(this.tokenPriceInput.value);
+                const inputAmount = parseFloat(this.inputAmountInput.value);
+
+                // Validation
+                if (!this.validateInputs(tokenPrice, inputAmount)) {
+                    this.resultValue.textContent = '0';
+                    this.calculationInfo.textContent = 'Please enter valid values to calculate';
+                    return;
+                }
+
+                let result;
+                let calculationText;
+
+                if (this.mode === 'dollarToToken') {
+                    // Calculate tokens from dollars
+                    result = inputAmount / tokenPrice;
+                    calculationText = `$${inputAmount.toLocaleString()} ÷ $${tokenPrice} = ${result.toLocaleString()} tokens`;
+                } else {
+                    // Calculate dollars from tokens
+                    result = inputAmount * tokenPrice;
+                    calculationText = `${inputAmount.toLocaleString()} tokens × $${tokenPrice} = $${result.toLocaleString()}`;
+                }
+
+                // Format and display result
+                this.displayResult(result);
+                this.calculationInfo.textContent = calculationText;
+            }
+
+            validateInputs(tokenPrice, inputAmount) {
+                let isValid = true;
+
+                if (isNaN(tokenPrice) || tokenPrice <= 0) {
+                    if (this.tokenPriceInput.value !== '') {
+                        this.priceError.textContent = 'Please enter a valid token price';
+                        isValid = false;
+                    }
+                }
+
+                if (isNaN(inputAmount) || inputAmount <= 0) {
+                    if (this.inputAmountInput.value !== '') {
+                        this.amountError.textContent = 'Please enter a valid amount';
+                        isValid = false;
+                    }
+                }
+
+                return isValid && this.tokenPriceInput.value !== '' && this.inputAmountInput.value !== '';
+            }
+
+            displayResult(result) {
+                if (result >= 1000000) {
+                    this.resultValue.textContent = (result / 1000000).toFixed(2) + 'M';
+                } else if (result >= 1000) {
+                    this.resultValue.textContent = (result / 1000).toFixed(2) + 'K';
+                } else if (result >= 1) {
+                    this.resultValue.textContent = result.toFixed(2);
+                } else if (result >= 0.01) {
+                    this.resultValue.textContent = result.toFixed(4);
+                } else {
+                    this.resultValue.textContent = result.toFixed(8);
+                }
+            }
+
+            clearErrors() {
+                this.priceError.textContent = '';
+                this.amountError.textContent = '';
+            }
+        }
+
+        // Initialize the calculator when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new TokenCalculator();
+        });
+    </script>
+</body>
+</html>
